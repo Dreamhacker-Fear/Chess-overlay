@@ -2,6 +2,10 @@ package com.dreamhacker.chessreview
 
 import android.app.Service
 import android.content.Intent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import android.os.Build
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
@@ -20,6 +24,14 @@ class StudyOverlayService : Service() {
     private lateinit var params: WindowManager.LayoutParams
     private lateinit var content: LinearLayout
     private lateinit var minimize: TextView
+    private lateinit var lastMoveView: TextView
+    private var receiverRegistered = false
+    private val moveReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val move = intent?.getStringExtra(BoardCaptureService.EXTRA_LAST_MOVE) ?: return
+            lastMoveView.text = "Last move: $move"
+        }
+    }
     private var minimized = false
     private val code = Typeface.MONOSPACE
     private val mutedTextColor = Color.rgb(200, 200, 200)
@@ -90,13 +102,14 @@ class StudyOverlayService : Service() {
             typeface = code
             setTextColor(Color.WHITE)
         })
-        content.addView(TextView(this).apply {
+        lastMoveView = TextView(this).apply {
             text = "Last move: —"
             textSize = 12f
             typeface = code
             setTextColor(mutedTextColor)
             setPadding(0, dp(3), 0, 0)
-        })
+        }
+        content.addView(lastMoveView)
         content.addView(TextView(this).apply {
             text = "Review completed games or offline positions."
             textSize = 10f
@@ -132,6 +145,13 @@ class StudyOverlayService : Service() {
 
         panel = root
         wm.addView(root, params)
+        val filter = IntentFilter(BoardCaptureService.ACTION_LAST_MOVE)
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(moveReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        else {
+            @Suppress("DEPRECATION")
+            registerReceiver(moveReceiver, filter)
+        }
+        receiverRegistered = true
     }
 
     private fun toggleMinimized() {
@@ -150,6 +170,10 @@ class StudyOverlayService : Service() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
+        if (receiverRegistered) {
+            unregisterReceiver(moveReceiver)
+            receiverRegistered = false
+        }
         panel?.let { if (it.isAttachedToWindow) wm.removeView(it) }
         panel = null
         super.onDestroy()
