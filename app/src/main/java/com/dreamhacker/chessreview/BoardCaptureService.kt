@@ -100,9 +100,13 @@ class BoardCaptureService : Service() {
                                 sendBroadcast(Intent(ACTION_LAST_MOVE).setPackage(packageName).putExtra(EXTRA_LAST_MOVE, move))
                             }
                         }
-                        .addOnCompleteListener { ocrBusy = false }
+                        .addOnCompleteListener {
+                            ocrBusy = false
+                            if (!frame.isRecycled) frame.recycle()
+                        }
+                } else {
+                    frame.recycle()
                 }
-                frame.recycle()
             } catch (_: Exception) {
                 // A failed frame is skipped; the capture session remains active.
             } finally {
