@@ -4,9 +4,9 @@ An Android app for reviewing completed chess games and studying practice positio
 
 ## Download
 
-[![Download Android APK](https://img.shields.io/badge/Download-Android%20APK-brightgreen?logo=android)](https://github.com/Dreamhacker-Fear/Chess-overlay/releases/download/build-26/app-debug.apk)
+[![Download Android APK](https://img.shields.io/badge/Download-Android%20APK-brightgreen?logo=android)](https://github.com/Dreamhacker-Fear/Chess-overlay/releases/download/build-30/app-debug.apk)
 
-Download the latest APK directly using the button above, then install it on an ARM64 Android device. See [all releases](https://github.com/Dreamhacker-Fear/Chess-overlay/releases) for previous builds.
+Download build 30 directly using the button above, then install it on an ARM64 Android device. See [all releases](https://github.com/Dreamhacker-Fear/Chess-overlay/releases) for previous builds.
 
 > This is a debug build. GitHub Actions artifacts are temporary and may expire; check the latest successful run on the [Actions page](https://github.com/Dreamhacker-Fear/Chess-overlay/actions) if this download is no longer available.
 
@@ -18,7 +18,7 @@ Download the latest APK directly using the button above, then install it on an A
 - Previous / Next move navigation
 - Local Stockfish 18 analysis
 - Evaluation readout and best-move arrow
-- Draggable floating Study Mode overlay with close control
+- Draggable floating Study Mode overlay with minimize, restore, and close controls
 - Quick actions to open Chess Review or start board recording for later
 
 ## Build
