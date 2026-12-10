@@ -7,6 +7,9 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.ImageReader
@@ -28,6 +31,10 @@ class BoardCaptureService : Service() {
     private var reader: ImageReader? = null
     private var worker: HandlerThread? = null
     private var handler: Handler? = null
+    private val recognizer by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
+    private var ocrBusy = false
+    private var lastMoveSent: String? = null
+    private var ocrInitialized = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -82,6 +89,19 @@ class BoardCaptureService : Service() {
                 val output = File(frameDirectory, "frame_${now}.jpg")
                 FileOutputStream(output).use { frame.compress(Bitmap.CompressFormat.JPEG, 82, it) }
                 frameDirectory.listFiles()?.sortedBy { it.lastModified() }?.takeIf { it.size > 900 }?.take(100)?.forEach { it.delete() }
+                if (!ocrBusy) {
+                    ocrBusy = true
+                    ocrInitialized = true
+                    recognizer.process(InputImage.fromBitmap(frame, 0))
+                        .addOnSuccessListener { result ->
+                            val move = extractLastDisplayedMove(result.text)
+                            if (!move.isNullOrBlank() && move != lastMoveSent) {
+                                lastMoveSent = move
+                                sendBroadcast(Intent(ACTION_LAST_MOVE).setPackage(packageName).putExtra(EXTRA_LAST_MOVE, move))
+                            }
+                        }
+                        .addOnCompleteListener { ocrBusy = false }
+                }
                 frame.recycle()
             } catch (_: Exception) {
                 // A failed frame is skipped; the capture session remains active.
@@ -97,6 +117,18 @@ class BoardCaptureService : Service() {
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             reader!!.surface, null, handler
         )
+    }
+
+
+    private fun extractLastDisplayedMove(text: String): String? {
+        val pieceGlyphs = mapOf('♔' to "K", '♕' to "Q", '♖' to "R", '♗' to "B", '♘' to "N", '♙' to "", '♚' to "K", '♛' to "Q", '♜' to "R", '♝' to "B", '♞' to "N", '♟' to "")
+        val sanPattern = Regex("""(?<![A-Za-z0-9])(?:O-O-O|O-O|[KQRBN]?[a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?)(?![A-Za-z0-9])""")
+        val candidates = text.lines().mapNotNull { raw ->
+            val line = pieceGlyphs.entries.fold(raw) { acc, entry -> acc.replace(entry.key.toString(), entry.value) }
+            if (!Regex("""\b\d+\.""").containsMatchIn(line)) return@mapNotNull null
+            sanPattern.findAll(line.substringAfter('.', "")).map { it.value }.toList().lastOrNull()
+        }
+        return candidates.lastOrNull()
     }
 
     private fun notification(): Notification {
@@ -122,8 +154,11 @@ class BoardCaptureService : Service() {
     private fun stopCapture() {
         display?.release(); display = null
         reader?.close(); reader = null
-        projection?.stop(); projection = null
+        val activeProjection = projection
+        projection = null
+        activeProjection?.stop()
         worker?.quitSafely(); worker = null; handler = null
+        if (ocrInitialized) recognizer.close()
     }
 
     override fun onDestroy() { stopCapture(); super.onDestroy() }
@@ -134,5 +169,7 @@ class BoardCaptureService : Service() {
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_DATA = "projection_data"
         const val NOTIFICATION_ID = 42
+        const val ACTION_LAST_MOVE = "com.dreamhacker.chessreview.LAST_MOVE"
+        const val EXTRA_LAST_MOVE = "last_move"
     }
 }
