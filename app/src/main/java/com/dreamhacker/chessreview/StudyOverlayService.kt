@@ -11,7 +11,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -19,133 +18,108 @@ class StudyOverlayService : Service() {
     private lateinit var wm: WindowManager
     private var panel: LinearLayout? = null
     private lateinit var params: WindowManager.LayoutParams
-
-    private val white = Color.rgb(245, 247, 250)
-    private val muted = Color.rgb(174, 188, 201)
-    private val accent = Color.rgb(116, 190, 151)
+    private lateinit var content: LinearLayout
+    private lateinit var minimize: TextView
+    private var minimized = false
+    private val code = Typeface.MONOSPACE
+    private val text = Color.rgb(200, 200, 200)
 
     override fun onCreate() {
         super.onCreate()
         wm = getSystemService(WINDOW_SERVICE) as WindowManager
         params = WindowManager.LayoutParams(
-            dp(272), WindowManager.LayoutParams.WRAP_CONTENT,
+            dp(190), WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP or Gravity.END
-            x = dp(14)
-            y = dp(150)
+            gravity = Gravity.TOP or Gravity.START
+            x = dp(12)
+            y = dp(68)
         }
 
-        val card = LinearLayout(this).apply {
+        val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(12), dp(14), dp(14))
-            background = rounded(Color.rgb(20, 30, 39), dp(18), Color.rgb(61, 81, 94))
-            elevation = dp(12).toFloat()
+            background = shape(Color.rgb(15, 15, 17), dp(1), Color.rgb(55, 55, 60))
         }
-
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, 0, 0, dp(9))
+            setPadding(dp(8), 0, 0, 0)
+            background = shape(Color.rgb(28, 28, 32), 0)
         }
-        val brand = TextView(this).apply {
-            text = "♞  CHESS REVIEW"
-            textSize = 15f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(white)
-            letterSpacing = 0.04f
+        val title = TextView(this).apply {
+            text = "move assist"
+            textSize = 13f
+            typeface = code
+            setTextColor(text)
+            gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(brand, LinearLayout.LayoutParams(0, dp(34), 1f))
-        val close = TextView(this).apply {
-            text = "×"
-            textSize = 25f
+        header.addView(title, LinearLayout.LayoutParams(0, dp(22), 1f))
+
+        minimize = TextView(this).apply {
+            text = "–"
+            textSize = 17f
+            typeface = code
             gravity = Gravity.CENTER
-            setTextColor(white)
-            background = rounded(Color.rgb(47, 62, 73), dp(12))
-            contentDescription = "Close overlay"
+            setTextColor(text)
+            contentDescription = "Minimize or restore panel"
+            setOnClickListener { toggleMinimized() }
+        }
+        header.addView(minimize, LinearLayout.LayoutParams(dp(22), dp(22)))
+
+        val close = TextView(this).apply {
+            text = "X"
+            textSize = 14f
+            typeface = code
+            gravity = Gravity.CENTER
+            setTextColor(text)
+            contentDescription = "Close panel"
             setOnClickListener { stopSelf() }
         }
-        header.addView(close, LinearLayout.LayoutParams(dp(34), dp(34)))
-        card.addView(header)
+        header.addView(close, LinearLayout.LayoutParams(dp(22), dp(22)))
+        root.addView(header)
 
-        val statusRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            background = rounded(Color.rgb(31, 57, 48), dp(10))
-            setPadding(dp(9), dp(7), dp(9), dp(7))
+        content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(8), dp(5), dp(8), dp(7))
         }
-        val dot = TextView(this).apply {
-            text = "●"
-            textSize = 10f
-            setTextColor(accent)
-        }
-        statusRow.addView(dot)
-        statusRow.addView(TextView(this).apply {
-            text = "  STUDY MODE"
-            textSize = 11f
-            typeface = Typeface.DEFAULT_BOLD
-            letterSpacing = 0.08f
-            setTextColor(accent)
+        content.addView(TextView(this).apply {
+            text = "Study mode"
+            textSize = 15f
+            typeface = code
+            setTextColor(Color.WHITE)
         })
-        card.addView(statusRow)
-
-        card.addView(TextView(this).apply {
-            text = "Floating tools for reviewing positions and recording a game for later."
+        content.addView(TextView(this).apply {
+            text = "Last move: —"
             textSize = 12f
-            setTextColor(muted)
-            setLineSpacing(dp(2).toFloat(), 1f)
-            setPadding(0, dp(10), 0, dp(12))
+            typeface = code
+            setTextColor(text)
+            setPadding(0, dp(3), 0, 0)
         })
-
-        val openReview = makeButton("OPEN CHESS REVIEW", true)
-        openReview.setOnClickListener {
-            val launch = packageManager.getLaunchIntentForPackage(packageName)
-            launch?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            if (launch != null) startActivity(launch)
-        }
-        card.addView(openReview, matchWrap())
-
-        val record = makeButton("RECORD BOARD FOR LATER", false)
-        record.setOnClickListener {
-            startActivity(Intent(this, ScreenCaptureActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
-        card.addView(record, matchWrap().apply { topMargin = dp(7) })
-
-        card.addView(View(this).apply {
-            setBackgroundColor(Color.rgb(54, 70, 81))
-        }, LinearLayout.LayoutParams(-1, dp(1)).apply {
-            topMargin = dp(12)
-            bottomMargin = dp(9)
-        })
-
-        card.addView(TextView(this).apply {
-            text = "Drag this header to move the panel. Engine analysis is for completed games and offline practice."
+        content.addView(TextView(this).apply {
+            text = "Review completed games or offline positions."
             textSize = 10f
-            setTextColor(Color.rgb(143, 160, 173))
-            setLineSpacing(dp(2).toFloat(), 1f)
+            typeface = code
+            setTextColor(Color.rgb(155, 155, 160))
+            setPadding(0, dp(3), 0, 0)
         })
+        root.addView(content)
 
-        // Only the header moves the window, so the buttons remain easy to tap.
         header.setOnTouchListener(object : View.OnTouchListener {
             private var downX = 0f
             private var downY = 0f
             private var startX = 0
             private var startY = 0
-
             override fun onTouch(v: View, event: MotionEvent): Boolean {
                 when (event.action) {
                     MotionEvent.ACTION_DOWN -> {
-                        downX = event.rawX
-                        downY = event.rawY
-                        startX = params.x
-                        startY = params.y
+                        downX = event.rawX; downY = event.rawY
+                        startX = params.x; startY = params.y
                         return true
                     }
                     MotionEvent.ACTION_MOVE -> {
-                        params.x = startX - (event.rawX - downX).toInt()
+                        params.x = startX + (event.rawX - downX).toInt()
                         params.y = startY + (event.rawY - downY).toInt()
                         panel?.let { wm.updateViewLayout(it, params) }
                         return true
@@ -156,33 +130,23 @@ class StudyOverlayService : Service() {
             }
         })
 
-        panel = card
-        wm.addView(card, params)
+        panel = root
+        wm.addView(root, params)
     }
 
-    private fun makeButton(label: String, primary: Boolean) = Button(this).apply {
-        text = label
-        textSize = 11f
-        isAllCaps = false
-        typeface = Typeface.DEFAULT_BOLD
-        setTextColor(if (primary) Color.rgb(17, 35, 28) else white)
-        background = rounded(
-            if (primary) accent else Color.rgb(43, 59, 71),
-            dp(11)
-        )
-        minHeight = dp(44)
-        stateListAnimator = null
-        setPadding(dp(8), 0, dp(8), 0)
+    private fun toggleMinimized() {
+        minimized = !minimized
+        content.visibility = if (minimized) View.GONE else View.VISIBLE
+        minimize.text = if (minimized) "+" else "–"
+        panel?.let { wm.updateViewLayout(it, params) }
     }
 
-    private fun rounded(color: Int, radius: Int, stroke: Int? = null) =
+    private fun shape(color: Int, strokeWidth: Int, strokeColor: Int? = null) =
         GradientDrawable().apply {
             setColor(color)
-            cornerRadius = radius.toFloat()
-            if (stroke != null) setStroke(dp(1), stroke)
+            if (strokeWidth > 0 && strokeColor != null) setStroke(dp(strokeWidth), strokeColor)
         }
 
-    private fun matchWrap() = LinearLayout.LayoutParams(-1, dp(46))
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
