@@ -14,6 +14,7 @@ import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
 import android.os.IBinder
+import android.content.pm.ServiceInfo
 import android.os.Handler
 import android.os.HandlerThread
 import android.util.DisplayMetrics
@@ -34,7 +35,11 @@ class BoardCaptureService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        startForeground(NOTIFICATION_ID, notification())
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } else {
+            startForeground(NOTIFICATION_ID, notification())
+        }
         val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, 0) ?: 0
         val data = if (Build.VERSION.SDK_INT >= 33) {
             intent?.getParcelableExtra(EXTRA_DATA, Intent::class.java)
@@ -58,9 +63,14 @@ class BoardCaptureService : Service() {
         worker = HandlerThread("board-capture").also { it.start() }
         handler = Handler(worker!!.looper)
         reader = ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 2)
+        val frameDirectory = File(filesDir, "capture_frames").apply { mkdirs() }
+        var lastSavedAt = 0L
         reader!!.setOnImageAvailableListener({ source ->
             val image = source.acquireLatestImage() ?: return@setOnImageAvailableListener
             try {
+                val now = System.currentTimeMillis()
+                if (now - lastSavedAt < 1000L) return@setOnImageAvailableListener
+                lastSavedAt = now
                 val plane = image.planes[0]
                 val pixelStride = plane.pixelStride
                 val rowStride = plane.rowStride
@@ -69,8 +79,9 @@ class BoardCaptureService : Service() {
                 padded.copyPixelsFromBuffer(plane.buffer)
                 val frame = Bitmap.createBitmap(padded, 0, 0, width, height)
                 padded.recycle()
-                val output = File(filesDir, "latest_board_capture.png")
-                FileOutputStream(output).use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                val output = File(frameDirectory, "frame_${now}.jpg")
+                FileOutputStream(output).use { frame.compress(Bitmap.CompressFormat.JPEG, 82, it) }
+                frameDirectory.listFiles()?.sortedBy { it.lastModified() }?.takeIf { it.size > 900 }?.take(100)?.forEach { it.delete() }
                 frame.recycle()
             } catch (_: Exception) {
                 // A failed frame is skipped; the capture session remains active.
@@ -78,14 +89,14 @@ class BoardCaptureService : Service() {
                 image.close()
             }
         }, handler)
+        projection?.registerCallback(object : MediaProjection.Callback() {
+            override fun onStop() { stopCapture(); stopSelf() }
+        }, handler)
         display = projection?.createVirtualDisplay(
             "ChessBoardRecorder", width, height, density,
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             reader!!.surface, null, handler
         )
-        projection?.registerCallback(object : MediaProjection.Callback() {
-            override fun onStop() { stopCapture(); stopSelf() }
-        }, handler)
     }
 
     private fun notification(): Notification {
