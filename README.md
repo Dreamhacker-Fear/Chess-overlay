@@ -4,9 +4,9 @@ An Android app for reviewing completed chess games and studying practice positio
 
 ## Download
 
-[![Download Android APK](https://img.shields.io/badge/Download-Android%20APK-brightgreen?logo=android)](https://github.com/Dreamhacker-Fear/Chess-overlay/actions/runs/48645281481)
+[![Download Android APK](https://img.shields.io/badge/Download-Android%20APK-brightgreen?logo=android)](https://github.com/Dreamhacker-Fear/Chess-overlay/releases/download/build-26/app-debug.apk)
 
-Open the successful GitHub Actions run above, scroll to **Artifacts**, and download **chess-review-debug-arm64**. Extract the ZIP file, then install the APK on an ARM64 Android device.
+Download the latest APK directly using the button above, then install it on an ARM64 Android device. See [all releases](https://github.com/Dreamhacker-Fear/Chess-overlay/releases) for previous builds.
 
 > This is a debug build. GitHub Actions artifacts are temporary and may expire; check the latest successful run on the [Actions page](https://github.com/Dreamhacker-Fear/Chess-overlay/actions) if this download is no longer available.
 
@@ -25,7 +25,7 @@ Open the successful GitHub Actions run above, scroll to **Artifacts**, and downl
 
 Open the repository in Android Studio, allow Gradle sync, then choose **Build > Build APK(s)**.
 
-The GitHub Actions workflow builds the Android ARM64 debug APK and publishes it as a workflow artifact.
+The GitHub Actions workflow builds the Android ARM64 debug APK and publishes it as a direct release download.
 
 ## Intended use
 
