@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <application
         android:allowBackup="true"
         android:extractNativeLibs="true"
@@ -9,7 +9,7 @@
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:supportsRtl="true">
-        <service android:name=".StudyOverlayService" android:exported="false" />
+        <service android:name=".StudyOverlayService" android:exported="false" />\n        <service android:name=".BoardCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection" />\n        <activity android:name=".ScreenCaptureActivity" android:exported="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true">
