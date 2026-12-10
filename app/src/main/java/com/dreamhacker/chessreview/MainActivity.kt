@@ -103,6 +103,11 @@ class MainActivity : Activity() {
             setOnClickListener { loadFenPosition() }
         }, fullWidth())
         page.addView(Button(this).apply {
+            text = "OPEN SCREEN CAPTURE (BOARD RECORDER)"
+            setOnClickListener { startActivity(Intent(this@MainActivity, ScreenCaptureActivity::class.java)) }
+        }, fullWidth())
+
+        page.addView(Button(this).apply {
             text = "IMPORT COMPLETED PGN GAME"
             setOnClickListener { loadPgnGame() }
         }, fullWidth())
