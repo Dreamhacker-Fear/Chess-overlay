@@ -22,7 +22,7 @@ class StudyOverlayService : Service() {
     private lateinit var minimize: TextView
     private var minimized = false
     private val code = Typeface.MONOSPACE
-    private val text = Color.rgb(200, 200, 200)
+    private val mutedTextColor = Color.rgb(200, 200, 200)
 
     override fun onCreate() {
         super.onCreate()
@@ -52,7 +52,7 @@ class StudyOverlayService : Service() {
             text = "move assist"
             textSize = 13f
             typeface = code
-            setTextColor(text)
+            setTextColor(mutedTextColor)
             gravity = Gravity.CENTER_VERTICAL
         }
         header.addView(title, LinearLayout.LayoutParams(0, dp(22), 1f))
@@ -62,7 +62,7 @@ class StudyOverlayService : Service() {
             textSize = 17f
             typeface = code
             gravity = Gravity.CENTER
-            setTextColor(text)
+            setTextColor(mutedTextColor)
             contentDescription = "Minimize or restore panel"
             setOnClickListener { toggleMinimized() }
         }
@@ -73,7 +73,7 @@ class StudyOverlayService : Service() {
             textSize = 14f
             typeface = code
             gravity = Gravity.CENTER
-            setTextColor(text)
+            setTextColor(mutedTextColor)
             contentDescription = "Close panel"
             setOnClickListener { stopSelf() }
         }
@@ -94,7 +94,7 @@ class StudyOverlayService : Service() {
             text = "Last move: —"
             textSize = 12f
             typeface = code
-            setTextColor(text)
+            setTextColor(mutedTextColor)
             setPadding(0, dp(3), 0, 0)
         })
         content.addView(TextView(this).apply {
