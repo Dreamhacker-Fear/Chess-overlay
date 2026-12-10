@@ -1,5 +1,8 @@
 name: Android debug APK
 
+permissions:
+  contents: write
+
 on:
   push:
     branches: [ main ]
@@ -51,3 +54,12 @@ jobs:
         with:
           name: chess-review-debug-arm64
           path: app/build/outputs/apk/debug/*.apk
+
+      - name: Publish APK as a direct .apk release download
+        if: github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Chess Review build ${{ github.run_number }}
+          files: app/build/outputs/apk/debug/*.apk
+          generate_release_notes: true
