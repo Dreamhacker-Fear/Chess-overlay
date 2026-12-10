@@ -33,4 +33,5 @@ android {
 
 dependencies {
     implementation("com.github.bhlangonijr:chesslib:1.3.7")
+    implementation("com.google.mlkit:text-recognition:16.0.1")
 }
