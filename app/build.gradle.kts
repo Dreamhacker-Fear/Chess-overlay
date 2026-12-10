@@ -11,7 +11,17 @@ android {
         applicationId = "com.dreamhacker.chessreview"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
+
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+}
+
+dependencies {
+    implementation("com.github.bhlangonijr:chesslib:1.3.7")
 }
