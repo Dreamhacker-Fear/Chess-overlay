@@ -32,6 +32,7 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var evalText: TextView
     private lateinit var movesText: TextView
+    private lateinit var summaryText: TextView
     private lateinit var analyzeButton: Button
     private val positions = mutableListOf<String>()
     private var currentPosition = 0
@@ -134,6 +135,14 @@ class MainActivity : Activity() {
         }
         page.addView(movesText)
 
+        summaryText = TextView(this).apply {
+            text = "GAME SUMMARY\nImport a completed PGN to see the result and game statistics."
+            textSize = 14f
+            setTextColor(0xFFFFD27D.toInt())
+            setPadding(0, 12, 0, 8)
+        }
+        page.addView(summaryText)
+
         status = TextView(this).apply {
             text = "Ready. Load a FEN or import a completed PGN game."
             textSize = 12f
@@ -209,8 +218,16 @@ class MainActivity : Activity() {
             evalText.text = "Engine evaluation: not analysed"
             movesText.text = "Imported ${game.halfMoves.size} half-moves:\n" +
                 moveLabels.chunked(8).joinToString("\n") { it.joinToString("  ") }
+            val result = Regex("(1-0|0-1|1/2-1/2|\\*)\\s*$").find(input.text.toString())?.groupValues?.get(1) ?: "Unknown"
+            val outcome = when (result) {
+                "1-0" -> "White won"
+                "0-1" -> "Black won"
+                "1/2-1/2" -> "Draw"
+                else -> "Result not recorded"
+            }
+            summaryText.text = "GAME SUMMARY\n$outcome ($result)\nMoves: ${(game.halfMoves.size + 1) / 2}\nPlies: ${game.halfMoves.size}\nFinal position loaded. Select ANALYSE THIS POSITION for a post-game engine review."
             renderCurrent()
-            status.text = "PGN imported. Use Previous / Next to step through the game."
+            status.text = "PGN imported. Review the finished game and its summary below."
             status.setTextColor(0xFF9BE7B0.toInt())
         } catch (error: Exception) {
             status.text = "PGN import failed. Paste a standard PGN game and try again."
