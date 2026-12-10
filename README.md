@@ -1,25 +1,30 @@
 # Chess Review (Android)
 
-An Android app starter for reviewing completed chess games and practice positions.
+An Android app for reviewing completed chess games and studying practice positions with a local Stockfish engine.
 
-## Current status
+## Download
 
-Version 0.1.0 is a project scaffold. It currently provides:
-- A native Android screen
-- A text area for pasting FEN or PGN
-- Basic input feedback
+[![Download Android APK](https://img.shields.io/badge/Download-Android%20APK-brightgreen?logo=android)](https://github.com/Dreamhacker-Fear/Chess-overlay/actions/runs/48645281481)
 
-Not implemented yet:
-- Chess board rendering and move navigation
-- PGN/FEN validation and parsing
-- Stockfish engine integration
-- Evaluation bar, best-move arrows, and variations
-- APK release artifact
+Open the successful GitHub Actions run above, scroll to **Artifacts**, and download **chess-review-debug-arm64**. Extract the ZIP file, then install the APK on an ARM64 Android device.
 
-The app is for post-game analysis and study positions, not live move assistance during online games.
+> This is a debug build. GitHub Actions artifacts are temporary and may expire; check the latest successful run on the [Actions page](https://github.com/Dreamhacker-Fear/Chess-overlay/actions) if this download is no longer available.
+
+## Features
+
+- Native chessboard rendered from FEN positions
+- Load FEN positions
+- Import PGN games and step through moves
+- Previous / Next move navigation
+- Local Stockfish 18 analysis
+- Evaluation readout and best-move arrow
 
 ## Build
 
-Open this repository in Android Studio (Giraffe or newer), allow Gradle sync, then choose **Build > Build APK(s)**.
+Open the repository in Android Studio, allow Gradle sync, then choose **Build > Build APK(s)**.
 
-The GitHub Actions workflow also attempts a debug APK build on pushes and pull requests.
+The GitHub Actions workflow builds the Android ARM64 debug APK and publishes it as a workflow artifact.
+
+## Intended use
+
+This app is for post-game analysis and study positions. Engine hints are not intended for use during active online matches.
