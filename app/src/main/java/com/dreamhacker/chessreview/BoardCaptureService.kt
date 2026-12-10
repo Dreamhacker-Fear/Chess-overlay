@@ -1,0 +1,127 @@
+package com.dreamhacker.chessreview
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.media.ImageReader
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.os.IBinder
+import android.os.Handler
+import android.os.HandlerThread
+import android.util.DisplayMetrics
+import android.view.WindowManager
+import java.io.File
+import java.io.FileOutputStream
+
+class BoardCaptureService : Service() {
+    private var projection: MediaProjection? = null
+    private var display: VirtualDisplay? = null
+    private var reader: ImageReader? = null
+    private var worker: HandlerThread? = null
+    private var handler: Handler? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopCapture()
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        startForeground(NOTIFICATION_ID, notification())
+        val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, 0) ?: 0
+        val data = if (Build.VERSION.SDK_INT >= 33) {
+            intent?.getParcelableExtra(EXTRA_DATA, Intent::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent?.getParcelableExtra(EXTRA_DATA)
+        } ?: run { stopSelf(); return START_NOT_STICKY }
+        val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        projection = manager.getMediaProjection(resultCode, data)
+        startCapture()
+        return START_NOT_STICKY
+    }
+
+    private fun startCapture() {
+        val metrics = DisplayMetrics()
+        @Suppress("DEPRECATION")
+        (getSystemService(WINDOW_SERVICE) as WindowManager).defaultDisplay.getRealMetrics(metrics)
+        val width = metrics.widthPixels
+        val height = metrics.heightPixels
+        val density = metrics.densityDpi
+        worker = HandlerThread("board-capture").also { it.start() }
+        handler = Handler(worker!!.looper)
+        reader = ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 2)
+        reader!!.setOnImageAvailableListener({ source ->
+            val image = source.acquireLatestImage() ?: return@setOnImageAvailableListener
+            try {
+                val plane = image.planes[0]
+                val pixelStride = plane.pixelStride
+                val rowStride = plane.rowStride
+                val padding = rowStride - pixelStride * width
+                val padded = Bitmap.createBitmap(width + padding / pixelStride, height, Bitmap.Config.ARGB_8888)
+                padded.copyPixelsFromBuffer(plane.buffer)
+                val frame = Bitmap.createBitmap(padded, 0, 0, width, height)
+                padded.recycle()
+                val output = File(filesDir, "latest_board_capture.png")
+                FileOutputStream(output).use { frame.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                frame.recycle()
+            } catch (_: Exception) {
+                // A failed frame is skipped; the capture session remains active.
+            } finally {
+                image.close()
+            }
+        }, handler)
+        display = projection?.createVirtualDisplay(
+            "ChessBoardRecorder", width, height, density,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+            reader!!.surface, null, handler
+        )
+        projection?.registerCallback(object : MediaProjection.Callback() {
+            override fun onStop() { stopCapture(); stopSelf() }
+        }, handler)
+    }
+
+    private fun notification(): Notification {
+        val channelId = "board_capture"
+        val manager = getSystemService(NotificationManager::class.java)
+        if (Build.VERSION.SDK_INT >= 26) {
+            manager.createNotificationChannel(NotificationChannel(channelId, "Board recording", NotificationManager.IMPORTANCE_LOW))
+        }
+        val stop = Intent(this, BoardCaptureService::class.java).setAction(ACTION_STOP)
+        val pending = android.app.PendingIntent.getService(
+            this, 4, stop,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or
+                (if (Build.VERSION.SDK_INT >= 23) android.app.PendingIntent.FLAG_IMMUTABLE else 0)
+        )
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, channelId) else Notification.Builder(this)
+        return builder.setContentTitle("Chess board recording is on")
+            .setContentText("Screen frames are saved locally for post-game review.")
+            .setSmallIcon(android.R.drawable.ic_menu_camera)
+            .addAction(android.R.drawable.ic_media_pause, "Stop", pending)
+            .build()
+    }
+
+    private fun stopCapture() {
+        display?.release(); display = null
+        reader?.close(); reader = null
+        projection?.stop(); projection = null
+        worker?.quitSafely(); worker = null; handler = null
+    }
+
+    override fun onDestroy() { stopCapture(); super.onDestroy() }
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    companion object {
+        const val ACTION_STOP = "com.dreamhacker.chessreview.STOP_CAPTURE"
+        const val EXTRA_RESULT_CODE = "result_code"
+        const val EXTRA_DATA = "projection_data"
+        const val NOTIFICATION_ID = 42
+    }
+}
