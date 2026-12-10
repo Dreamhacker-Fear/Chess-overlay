@@ -18,6 +18,8 @@ Open the successful GitHub Actions run above, scroll to **Artifacts**, and downl
 - Previous / Next move navigation
 - Local Stockfish 18 analysis
 - Evaluation readout and best-move arrow
+- Draggable floating Study Mode overlay with close control
+- Quick actions to open Chess Review or start board recording for later
 
 ## Build
 
