@@ -2,6 +2,9 @@ package com.dreamhacker.chessreview
 
 import android.app.Activity
 import android.os.Bundle
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -47,6 +50,19 @@ class MainActivity : Activity() {
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFFFFFFFF.toInt())
         })
+        page.addView(Button(this).apply {
+            text = "ENABLE FLOATING STUDY OVERLAY"
+            setOnClickListener {
+                if (Settings.canDrawOverlays(this@MainActivity)) {
+                    startService(Intent(this@MainActivity, StudyOverlayService::class.java))
+                    status.text = "Floating study overlay started."
+                } else {
+                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                    status.text = "Allow overlay permission, return here, and tap again."
+                }
+            }
+        }, fullWidth())
+
         page.addView(TextView(this).apply {
             text = "Import a finished game or paste a practice position."
             textSize = 14f
