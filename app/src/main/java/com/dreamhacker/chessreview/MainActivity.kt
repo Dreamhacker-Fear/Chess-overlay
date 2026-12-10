@@ -42,14 +42,14 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         val page = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 24, 18, 24)
-            setBackgroundColor(0xFF101820.toInt())
+            setPadding(dp(12), dp(16), dp(12), dp(16))
+            setBackgroundColor(0xFF0F0F11.toInt())
         }
         page.addView(TextView(this).apply {
-            text = "CHESS REVIEW"
-            textSize = 25f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(0xFFFFFFFF.toInt())
+            text = "move assist"
+            textSize = 18f
+            typeface = Typeface.MONOSPACE
+            setTextColor(0xFFC8C8C8.toInt())
         })
         page.addView(Button(this).apply {
             text = "ENABLE FLOATING STUDY OVERLAY"
@@ -162,7 +162,8 @@ class MainActivity : Activity() {
             setPadding(0, 18, 0, 0)
         })
 
-        setContentView(ScrollView(this).apply { addView(page) })
+        styleScreen(page)
+        setContentView(ScrollView(this).apply { setBackgroundColor(0xFF0F0F11.toInt()); addView(page) })
         loadStartingPosition()
     }
 
@@ -171,6 +172,32 @@ class MainActivity : Activity() {
     private fun fullWidth() = LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, dp(48)
     )
+
+
+    private fun styleScreen(view: View) {
+        if (view is TextView) {
+            view.typeface = Typeface.MONOSPACE
+        }
+        if (view is Button) {
+            view.isAllCaps = false
+            view.textSize = 12f
+            view.setTextColor(0xFFC8C8C8.toInt())
+            view.background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF1C1C20.toInt())
+                setStroke(dp(1), 0xFF37373C.toInt())
+                cornerRadius = dp(2).toFloat()
+            }
+            view.stateListAnimator = null
+        }
+        if (view is EditText) {
+            view.setTextColor(0xFFFFFFFF.toInt())
+            view.setHintTextColor(0xFF88888F.toInt())
+            view.setBackgroundColor(0xFF1C1C20.toInt())
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) styleScreen(view.getChildAt(i))
+        }
+    }
 
     private fun loadStartingPosition() {
         val start = Board().fen
